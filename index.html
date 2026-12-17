@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEXUS // OS</title>
+    <style>
+        :root {
+            --bg-color: #030308;
+            --primary: #00ffcc;
+            --secondary: #ff007f;
+            --accent: #7928ca;
+            --text: #e0e6ed;
+            --panel-bg: rgba(10, 15, 30, 0.7);
+            --border: rgba(0, 255, 204, 0.3);
+            --glow: 0 0 15px rgba(0, 255, 204, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            height: 100vh;
+            height: 100svh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Fondo Animado con Canvas */
+        #matrix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        /* Líneas de escaneo tipo CRT */
+        body::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 999;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        /* Cabecera */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+            text-shadow: var(--glow);
+            letter-spacing: 2px;
+        }
+
+        .system-status {
+            font-size: 0.7rem;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--secondary);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--secondary);
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Contenedor Principal */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            overflow-y: auto;
+            gap: 15px;
+            z-index: 1;
+        }
+
+        /* Paneles */
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            backdrop-filter: blur(5px);
+            box-shadow: inset 0 0 10px rgba(0, 255, 204, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--primary);
+        }
+
+        .panel-title {
+            font-size: 0.8rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Sección Core (Reloj y Batería) */
+        .core-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .metric-box {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.3rem;
+            color: #fff;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        /* Consola / Terminal */
+        .terminal {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            height: 120px;
+            overflow-y: auto;
+            font-size: 0.75rem;
+            color: var(--primary);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .terminal-input-area {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .terminal-input {
+            flex: 1;
+            background: rgba(0,255,204,0.1);
+            border: 1px solid var(--border);
+            padding: 8px;
+            color: #fff;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .cyber-btn {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 15px;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .cyber-btn:active {
+            background: var(--primary);
+            color: #000;
+            box-shadow: var(--glow);
+        }
+
+        /* Controles Deslizantes */
+        .slider-group {
+            margin-top: 10px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            margin-bottom: 5px;
+        }
+
+        input[type=range] {
+            width: 100%;
+            -webkit-appearance: none;
+            background: rgba(255,255,255,0.1);
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: var(--glow);
+        }
+
+        /* Navegación Inferior */
+        nav {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: var(--panel-bg);
+            border-top: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text);
+            padding: 12px 0;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background: rgba(0, 255, 204, 0.05);
+            border-top: 2px solid var(--primary);
+        }
+
+        /* Vistas (Tabs) */
+        .view {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        /* Radar / Scanner Visual */
+        .scanner-visual {
+            width: 100%;
+            height: 120px;
+            background: radial-gradient(circle, rgba(0,255,204,0.1) 0%, rgba(0,0,0,0.8) 70%);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .radar-sweep {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border: 1px dashed var(--border);
+            border-radius: 50%;
+            animation: spin 4s linear infinite;
+        }
+
+        .radar-blip {
+            width: 6px;
+            height: 6px;
+            background: var(--secondary);
+            border-radius: 50%;
+            position: absolute;
+            top: 40%;
+            left: 60%;
+            box-shadow: 0 0 8px var(--secondary);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <header>
+        <div class="logo">NEXUS_OS</div>
+        <div class="system-status">
+            <div class="status-dot"></div>
+            <span>ONLINE</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- VISTA 1: DASHBOARD -->
+        <div id="view-dashboard" class="view active">
+            <div class="panel">
+                <div class="panel-title"><span>Estado del Sistema</span><span>v4.0.2</span></div>
+                <div class="core-grid">
+                    <div class="metric-box">
+                        <div style="font-size:0.65rem; color:#888;">CRONÓMETRO</div>
+                        <div class="metric-value" id="clock">00:00:00</div>
+                    </div>
+                    <div class="metric-box">
+                        <div style="font-size:0.65rem; color:#888;">ENERGÍA</div>
+                        <div class="metric-value" id="battery-level">--%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title"><span>Frecuencia Neural</span></div>
+                <div class="scanner-visual">
+                    <div class="radar-sweep"></div>
+                    <div class="radar-blip"></div>
+                    <div style="font-size: 0.7rem; color: var(--primary); letter-spacing: 2px;">ESCANEO ACTIVO</div>
+                </div>
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Ancho de Banda</span>
+                        <span id="slider-val">50%</span>
+                    </div>
+                    <input type="range" id="freq-slider" min="0" max="100" value="50">
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 2: TERMINAL -->
+        <div id="view-terminal" class="view">
+            <div class="panel" style="flex: 1; display:flex; flex-direction:column;">
+                <div class="panel-title"><span>Terminal de Comandos</span></div>
+                <div class="terminal" id="terminal-output">
+                    <div>> NEXUS OS Kernel inicializado...</div>
+                    <div>> Escribe 'ayuda' para ver comandos disponibles.</div>
+                </div>
+                <div class="terminal-input-area">
+                    <input type="text" id="terminal-input" class="terminal-input" placeholder="> comando...">
+                    <button class="cyber-btn" id="terminal-send">EXEC</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA 3: RED -->
+        <div id="view-network" class="view">
+            <div class="panel">
+                <div class="panel-title"><span>Nodos Satelitales</span></div>
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.75rem;">
+                    <div style="display:justify; display:flex; justify-content:space-between; background:rgba(0,0,0,0.3); padding:8px; border-left: 2px solid var(--primary);">
+                        <span>NODO_ALPHA [US-EAST]</span>
+                        <span style="color: var(--primary);">LATENCIA: 14ms</span>
+                    </div>
+                    <div style="display:justify; display:flex; justify-content:space-between; background:rgba(0,0,0,0.3); padding:8px; border-left: 2px solid var(--secondary);">
+                        <span>NODO_BETA [EU-CENTRAL]</span>
+                        <span style="color: var(--secondary);">LATENCIA: 42ms</span>
+                    </div>
+                    <div style="display:justify; display:flex; justify-content:space-between; background:rgba(0,0,0,0.3); padding:8px; border-left: 2px solid var(--primary);">
+                        <span>NODO_GAMMA [AP-SOUTH]</span>
+                        <span style="color: var(--primary);">LATENCIA: 89ms</span>
+                    </div>
+                </div>
+            </div>
+            <div class="panel" style="text-align: center;">
+                <div class="panel-title"><span>Protocolo de Seguridad</span></div>
+                <p style="font-size: 0.75rem; margin-bottom: 10px; color: #aaa;">Cifrado cuántico de extremo a extremo activo.</p>
+                <button class="cyber-btn" onclick="alert('FIREWALL REFORZADO CORRECTAMENTE')">Optimizar Red</button>
+            </div>
+        </div>
+
+        <!-- VISTA 4: AJUSTES -->
+        <div id="view-settings" class="view">
+            <div class="panel">
+                <div class="panel-title"><span>Configuración del Núcleo</span></div>
+                <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.8rem;">
+                    <label style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Modo Holográfico</span>
+                        <input type="checkbox" checked style="accent-color: var(--primary);">
+                    </label>
+                    <label style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Overclocking IA</span>
+                        <input type="checkbox" style="accent-color: var(--primary);">
+                    </label>
+                    <label style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Supresión de Ruido</span>
+                        <input type="checkbox" checked style="accent-color: var(--primary);">
+                    </label>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-title"><span>Diagnóstico</span></div>
+                <button class="cyber-btn" style="width: 100%;" onclick="location.reload();">Reiniciar Sistema</button>
+            </div>
+        </div>
+    </main>
+
+    <nav>
+        <button class="nav-item active" onclick="switchView('dashboard', this)">
+            <span>⚡</span> Core
+        </button>
+        <button class="nav-item" onclick="switchView('terminal', this)">
+            <span>💻</span> Term
+        </button>
+        <button class="nav-item" onclick="switchView('network', this)">
+            <span>🌐</span> Red
+        </button>
+        <button class="nav-item" onclick="switchView('settings', this)">
+            <span>⚙️</span> Sys
+        </button>
+    </nav>
+
+    <script>
+        // --- Fondo Matrix / Estrellas ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$&*';
+        const fontSize = 10;
+        let columns = canvas.width / fontSize;
+        const drops = [];
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(3, 3, 8, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#00ffcc';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars.charAt(Math.floor(Math.random() * chars.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // --- Reloj y Batería ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toTimeString().split(' ')[0];
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        if (navigator.getBattery) {
+            navigator.getBattery().then(battery => {
+                function updateBattery() {
+                    document.getElementById('battery-level').innerText = Math.round(battery.level * 100) + '%';
+                }
+                updateBattery();
+                battery.addEventListener('levelchange', updateBattery);
+            });
+        } else {
+            document.getElementById('battery-level').innerText = '100% [Ext]';
+        }
+
+        // --- Slider interactivo ---
+        const slider = document.getElementById('freq-slider');
+        const sliderVal = document.getElementById('slider-val');
+        slider.addEventListener('input', (e) => {
+            sliderVal.innerText = e.target.value + '%';
+        });
+
+        // --- Cambio de Vistas ---
+        function switchView(viewName, btn) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById('view-' + viewName).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // --- Terminal Interactiva ---
+        const termOutput = document.getElementById('terminal-output');
+        const termInput = document.getElementById('terminal-input');
+        const termSend = document.getElementById('terminal-send');
+
+        function executeCommand() {
+            const cmd = termInput.value.trim().toLowerCase();
+            if (!cmd) return;
+
+            appendTerm(`> ${cmd}`);
+            
+            if (cmd === 'ayuda') {
+                appendTerm('Comandos: estado, limpiar, hack, version, ping');
+            } else if (cmd === 'estado') {
+                appendTerm('CPU: 14% | RAM: 3.2GB/8GB | TEMP: 34°C');
+            } else if (cmd === 'limpiar') {
+                termOutput.innerHTML = '';
+            } else if (cmd === 'hack') {
+                appendTerm('Inyectando script en mainframe...', '#ff007f');
+                setTimeout(() => appendTerm('Acceso concedido. Datos descargados.', '#00ffcc'), 1000);
+            } else if (cmd === 'version') {
+                appendTerm('NEXUS OS v4.0.2 - Quantum Build');
+            } else if (cmd === 'ping') {
+                appendTerm('Respuesta de 127.0.0.1: bytes=32 tiempo<1ms TTL=64');
+            } else {
+                appendTerm(`Comando no reconocido: '${cmd}'. Escribe 'ayuda'.`);
+            }
+
+            termInput.value = '';
+            termOutput.scrollTop = termOutput.scrollHeight;
+        }
+
+        function appendTerm(text, color = 'var(--primary)') {
+            const div = document.createElement('div');
+            div.style.color = color;
+            div.innerText = text;
+            termOutput.appendChild(div);
+        }
+
+        termSend.addEventListener('click', executeCommand);
+        termInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') executeCommand();
+        });
+    </script>
+</body>
+</html>
